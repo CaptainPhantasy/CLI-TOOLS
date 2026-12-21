@@ -12,7 +12,14 @@ case "$PREFIX" in /*) ;; *) echo "Prefix must be an absolute path" >&2; exit 2;;
 DEST="$PREFIX/share/floyd-cli-tools"
 mkdir -p "$DEST" "$PREFIX/bin"
 for dir in SKILLER PROMPTER SALVAGER KEYRING RECALLER lib; do
-  cp -R "$SOURCE_DIR/$dir" "$DEST/"
+  # Copy beside the target, then swap it in, so a rerun replaces the previous
+  # copy instead of nesting a second copy inside it (cp -R into an existing
+  # directory creates SKILLER/SKILLER) and never leaves a half-copied tool.
+  STAGING="$DEST/.$dir.installing.$$"
+  rm -rf "$STAGING"
+  cp -R "$SOURCE_DIR/$dir" "$STAGING"
+  rm -rf "$DEST/$dir"
+  mv "$STAGING" "$DEST/$dir"
 done
 for pair in SKILLER:skiller PROMPTER:prompter SALVAGER:salvager KEYRING:keyring RECALLER:recaller KEYRING:keyring-app SALVAGER:salvager-app RECALLER:recaller-app; do
   dir=${pair%%:*}; name=${pair#*:}
